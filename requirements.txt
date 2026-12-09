@@ -1,0 +1,14 @@
+
+fastapi
+uvicorn[standard]
+langgraph
+langchain
+langchain-ollama
+pydantic
+sqlalchemy
+psycopg2-binary
+redis
+pytest
+httpx
+ruff
+python-dotenv

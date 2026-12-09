@@ -1,0 +1,34 @@
+{
+    "service": "URL Shortener",
+    "version": "v1",
+    "endpoints": [
+        {
+            "method": "POST",
+            "path": "/api/v1/urls",
+            "purpose": "Create a short URL",
+            "request": {
+                "original_url": "https://example.com",
+                "expiration_days": 30
+            },
+            "response": {
+                "short_code": "abc12345",
+                "status": "created"
+            }
+        },
+        {
+            "method": "GET",
+            "path": "/{short_code}",
+            "purpose": "Redirect to original URL"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/urls/{short_code}/analytics",
+            "purpose": "Retrieve click analytics"
+        },
+        {
+            "method": "GET",
+            "path": "/health",
+            "purpose": "Check service health"
+        }
+    ]
+}

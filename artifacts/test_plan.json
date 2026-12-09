@@ -1,0 +1,11 @@
+{
+    "test_cases": [
+        "Verify health API returns healthy status",
+        "Verify URL creation with valid input",
+        "Verify redirect returns HTTP 302",
+        "Verify analytics counts URL clicks",
+        "Verify invalid URL input is rejected",
+        "Verify unknown short code returns HTTP 404",
+        "Verify expired URL returns HTTP 410"
+    ]
+}
