@@ -1,4 +1,6 @@
 
+import os
+
 from langgraph.types import Command
 from orchestrator.workflow import build_workflow
 
@@ -30,9 +32,19 @@ def main():
         print("Validation passed.")
         print("Generated files are ready for review.")
 
-        approval = input(
-            "\nApprove generated outputs? (yes/no): "
-        ).strip().lower()
+        if os.getenv("CI", "").lower() == "true":
+
+            approval = os.getenv(
+                "ASSESSMENT_CI_APPROVAL", "no"
+            ).strip().lower()
+
+            print("\nCI mode: Using configured approval:", approval)
+
+        else:
+
+            approval = input(
+                "\nApprove generated outputs? (yes/no): "
+            ).strip().lower()
 
         result = app.invoke(
             Command(resume=(approval == "yes")),
