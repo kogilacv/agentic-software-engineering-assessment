@@ -1,4 +1,5 @@
 
+
 name: Agentic Software Engineering Assessment
 
 on:
@@ -20,7 +21,6 @@ permissions:
 jobs:
   assessment:
     name: Execute Assessment Scenarios
-
     runs-on: ubuntu-latest
 
     env:
@@ -107,6 +107,131 @@ jobs:
           assert ambiguous["human_approved"] is False
 
           print("\nAll assessment report checks passed.")
+          PY
+
+      - name: Publish assessment summary
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          artifacts = Path("artifacts")
+
+          def load_report(filename):
+              path = artifacts / filename
+              if not path.exists():
+                  return {}
+              try:
+                  return json.loads(path.read_text(encoding="utf-8"))
+              except (json.JSONDecodeError, OSError):
+                  return {}
+
+          validation = load_report("validation_results.json")
+          brownfield = load_report("brownfield_impact_report.json")
+          ambiguous = load_report("ambiguity_analysis.json")
+
+          test_output = validation.get("test_output", "")
+          test_lines = [
+              line for line in test_output.splitlines()
+              if "::" in line and any(
+                  status in line
+                  for status in (" PASSED", " FAILED", " ERROR")
+              )
+          ]
+
+          passed = sum(" PASSED" in line for line in test_lines)
+
+          greenfield = (
+              "Approved"
+              if validation.get("passed") is True
+              and os.getenv("ASSESSMENT_CI_APPROVAL", "").lower() == "yes"
+              else "Needs review"
+          )
+
+          brownfield_status = (
+              "Analysis completed"
+              if brownfield.get("implementation_status") == "analysis_only"
+              else "Not completed"
+          )
+
+          ambiguous_status = (
+              "Blocked pending clarification (expected)"
+              if ambiguous.get("implementation_status")
+              == "blocked_pending_clarification"
+              and ambiguous.get("human_approved") is False
+              else "Needs review"
+          )
+
+          report_files = [
+              "api_contract.json",
+              "implementation_plan.json",
+              "test_plan.json",
+              "technical_design.md",
+              "validation_results.json",
+              "brownfield_impact_report.json",
+              "ambiguity_analysis.json",
+          ]
+
+          existing = [
+              name for name in report_files
+              if (artifacts / name).exists()
+          ]
+
+          lines = [
+              "# Agentic Software Engineering Assessment",
+              "",
+              "## Execution summary",
+              "",
+              "| Assessment | Result |",
+              "|---|---|",
+              f"| Greenfield – URL Shortener | {greenfield} |",
+              f"| Automated tests | {passed}/{len(test_lines)} passed |",
+              f"| Brownfield – Existing application | {brownfield_status} |",
+              f"| Ambiguous – Payment notifications | {ambiguous_status} |",
+              f"| Engineering reports generated | {len(existing)}/{len(report_files)} |",
+              "",
+              "## Test validation",
+              "",
+              f"- Validation passed: **{validation.get('passed', 'Not available')}**",
+              f"- Exit code: **{validation.get('exit_code', 'Not available')}**",
+              f"- Validation issues: **{len(validation.get('issues', []))}**",
+              "",
+              "## Generated engineering artifacts",
+              "",
+          ]
+
+          lines.extend(f"- `{name}`" for name in existing)
+
+          if len(existing) != len(report_files):
+              lines.extend([
+                  "",
+                  "### Missing reports",
+                  "",
+              ])
+              lines.extend(
+                  f"- `{name}`"
+                  for name in report_files
+                  if name not in existing
+              )
+
+          lines.extend([
+              "",
+              "## Human oversight",
+              "",
+              "- Greenfield: CI approval configured.",
+              "- Ambiguous requirements: implementation remains blocked until clarification and approval.",
+              "",
+              "Detailed reports are available in the downloadable workflow artifact.",
+          ])
+
+          summary_path = os.environ["GITHUB_STEP_SUMMARY"]
+
+          with open(summary_path, "a", encoding="utf-8") as summary:
+              summary.write("\n".join(lines) + "\n")
+
+          print("Assessment summary published.")
           PY
 
       - name: Upload engineering reports
